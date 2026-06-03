@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kakulator Python</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --bg: #f4f7f8;
+        --panel: #ffffff;
+        --ink: #1b2528;
+        --muted: #5e6e73;
+        --screen: #202829;
+        --teal: #0b6e69;
+        --teal-soft: #e4f4f1;
+        --line: #dde4e7;
+        --accent: #b85c38;
+        --warning: #ffe9d6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background: var(--bg);
+        color: var(--ink);
+      }
+
+      main {
+        width: min(420px, calc(100vw - 32px));
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        box-shadow: 0 16px 24px rgba(35, 50, 56, 0.1);
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .logo {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--teal-soft);
+        color: var(--teal);
+        font-size: 22px;
+        font-weight: 900;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.1;
+      }
+
+      .screen {
+        height: 148px;
+        margin-bottom: 14px;
+        padding: 16px;
+        display: grid;
+        align-content: space-between;
+        border-radius: 8px;
+        background: var(--screen);
+        color: white;
+      }
+
+      .expression,
+      .result,
+      .status {
+        min-width: 0;
+        overflow: hidden;
+        text-align: right;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .expression {
+        color: #bfd7d4;
+        font-size: 18px;
+        font-weight: 600;
+        min-height: 22px;
+      }
+
+      .result {
+        font-size: 44px;
+        font-weight: 850;
+      }
+
+      .status {
+        min-height: 18px;
+        color: #ffc857;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .buttons {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      button {
+        height: 58px;
+        border: 0;
+        border-radius: 8px;
+        background: #f6f8f9;
+        color: var(--ink);
+        cursor: pointer;
+        font-size: 23px;
+        font-weight: 850;
+      }
+
+      button:hover {
+        filter: brightness(0.98);
+      }
+
+      button:active {
+        transform: translateY(1px);
+      }
+
+      .operator {
+        background: var(--teal-soft);
+        color: var(--teal);
+      }
+
+      .utility {
+        background: #e9eef1;
+        color: #39484e;
+      }
+
+      .clear {
+        background: var(--warning);
+        color: #9a4b00;
+      }
+
+      .equals {
+        background: var(--accent);
+        color: white;
+      }
+
+      .wide {
+        grid-column: span 2;
+      }
+
+      @media (max-width: 380px) {
+        main {
+          padding: 14px;
+        }
+
+        button {
+          height: 54px;
+        }
+
+        .result {
+          font-size: 38px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main aria-label="Kalkulator">
+      <header>
+        <div class="logo" aria-hidden="true">+</div>
+        <h1>Kakulator</h1>
+      </header>
+
+      <section class="screen" aria-live="polite">
+        <div id="expression" class="expression"></div>
+        <div id="result" class="result">0</div>
+        <div id="status" class="status"></div>
+      </section>
+
+      <section class="buttons">
+        <button class="clear" type="button" data-action="clear">C</button>
+        <button class="utility" type="button" data-action="backspace">⌫</button>
+        <button class="utility" type="button" data-value="%">%</button>
+        <button class="operator" type="button" data-value="/">/</button>
+
+        <button type="button" data-value="7">7</button>
+        <button type="button" data-value="8">8</button>
+        <button type="button" data-value="9">9</button>
+        <button class="operator" type="button" data-value="x">x</button>
+
+        <button type="button" data-value="4">4</button>
+        <button type="button" data-value="5">5</button>
+        <button type="button" data-value="6">6</button>
+        <button class="operator" type="button" data-value="-">-</button>
+
+        <button type="button" data-value="1">1</button>
+        <button type="button" data-value="2">2</button>
+        <button type="button" data-value="3">3</button>
+        <button class="operator" type="button" data-value="+">+</button>
+
+        <button class="wide" type="button" data-value="0">0</button>
+        <button type="button" data-value=".">.</button>
+        <button class="equals" type="button" data-action="calculate">=</button>
+      </section>
+    </main>
+
+    <script>
+      const expressionEl = document.querySelector("#expression");
+      const resultEl = document.querySelector("#result");
+      const statusEl = document.querySelector("#status");
+      const buttonsEl = document.querySelector(".buttons");
+      const operators = new Set(["+", "-", "x", "/"]);
+
+      let expression = "";
+      let resultShown = false;
+      let calculating = false;
+
+      const endsWithOperator = () => operators.has(expression.at(-1));
+
+      function render(message = "") {
+        expressionEl.textContent = expression;
+        resultEl.textContent = calculating ? "..." : expression || "0";
+        statusEl.textContent = message;
+      }
+
+      function clearAll() {
+        expression = "";
+        resultShown = false;
+        render();
+      }
+
+      function backspace() {
+        expression = expression.slice(0, -1);
+        resultShown = false;
+        render();
+      }
+
+      function appendValue(value) {
+        if (resultShown && !operators.has(value)) {
+          expression = "";
+        }
+
+        if (operators.has(value)) {
+          if (!expression && value !== "-") {
+            return;
+          }
+          if (endsWithOperator()) {
+            expression = expression.slice(0, -1);
+          }
+        }
+
+        if (value === ".") {
+          const currentNumber = expression.split(/[+\-x\/]/).at(-1);
+          if (currentNumber.includes(".")) {
+            return;
+          }
+          if (!expression || endsWithOperator()) {
+            expression += "0";
+          }
+        }
+
+        if (value === "%" && (!expression || endsWithOperator() || expression.endsWith("."))) {
+          return;
+        }
+
+        expression += value;
+        resultShown = false;
+        render();
+      }
+
+      async function calculate() {
+        if (!expression || endsWithOperator() || expression.endsWith(".")) {
+          render("Ekspresi belum lengkap");
+          return;
+        }
+
+        calculating = true;
+        render();
+
+        try {
+          const response = await fetch("/calculate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ expression }),
+          });
+          const payload = await response.json();
+
+          if (!response.ok) {
+            throw new Error(payload.error || "Gagal menghitung");
+          }
+
+          expression = String(payload.result);
+          resultShown = true;
+          render();
+        } catch (error) {
+          render(error.message || "Server tidak merespons");
+        } finally {
+          calculating = false;
+          resultEl.textContent = expression || "0";
+        }
+      }
+
+      buttonsEl.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button || calculating) {
+          return;
+        }
+
+        if (button.dataset.action === "clear") {
+          clearAll();
+        } else if (button.dataset.action === "backspace") {
+          backspace();
+        } else if (button.dataset.action === "calculate") {
+          calculate();
+        } else {
+          appendValue(button.dataset.value);
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
